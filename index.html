@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Automation Academy: free automation testing, basics to placement</title>
+<meta name="description" content="Free automation testing roadmap: coding basics, Playwright, Selenium, API, CI/CD, AI testing, ISTQB prep and interview practice.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main>
+  <div class="hero">
+    <h1>Learn automation testing, from first line of code to placement</h1>
+    <p>Free courses with videos and challenges, interview coding in four languages, a question sheet and a progress calendar. No sign-up.</p>
+    <p class="row"><a class="btn primary" href="learn.html">Start learning →</a> <a class="btn" href="challenges.html">Solve a problem</a> <a class="btn" href="tracker.html">Track my goal</a></p>
+  </div>
+
+  <h2>Where you are now</h2>
+  <div class="card"><div id="pct" class="stat">0%</div><progress id="bar" value="0" max="100" aria-label="Overall progress"></progress><p id="next"></p></div>
+
+  <h2>What is inside</h2>
+  <div class="grid">
+    <a class="card" href="learn.html"><span class="icon">📚</span><h3>Learning path</h3>Videos, lessons and a challenge for every course. JavaScript recommended, with Java, C++ and Cypress options.</a>
+    <a class="card" href="tracker.html"><span class="icon">📅</span><h3>Progress tracker</h3>GitHub style activity calendar, progress for each skill and your goal date.</a>
+    <a class="card" href="challenges.html"><span class="icon">💻</span><h3>Coding challenges</h3>Easy, Medium and Hard problems in JavaScript, TypeScript, Java and C++.</a>
+    <a class="card" href="interview.html"><span class="icon">📝</span><h3>Interview sheet</h3>Testing basics, OOPs, technical, SQL and HR questions by difficulty.</a>
+    <a class="card" href="projects.html"><span class="icon">🛠️</span><h3>Real world projects</h3>Project briefs that look like client work.</a>
+    <a class="card" href="career.html"><span class="icon">🗣️</span><h3>Career skills</h3>Standups, clients, ownership, meetings, confidence and placement.</a>
+    <a class="card" href="istqb.html"><span class="icon">🎓</span><h3>ISTQB preparation</h3>Foundation Level syllabus map, study notes and a practice quiz.</a>
+  </div>
+
+  <h2>Roadmap</h2>
+  <div class="table-wrap"><table><thead><tr><th>Step</th><th>Module</th><th>Level</th><th>Weeks</th></tr></thead><tbody id="road"></tbody></table></div>
+  <p id="total"></p>
+</main>
+<script src="assets/curriculum.js"></script>
+<script src="assets/extras.js"></script>
+<script src="assets/paths.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const COURSES = coursePath(Store.get("learnLang", "js")).modules;
+  const done = Store.get("done", {});
+  const all = COURSES.flatMap(m => m.lessons);
+  const count = all.filter(l => done[l[0]]).length;
+  const pct = Math.round(count / all.length * 100);
+  document.getElementById("pct").textContent = pct + "%";
+  document.getElementById("bar").value = pct;
+  const next = all.find(l => !done[l[0]]);
+  document.getElementById("next").innerHTML = next
+    ? `${count} of ${all.length} lessons done. Next: <a href="learn.html#${next[0]}">${esc(next[1])}</a>`
+    : "All lessons done. Keep practising challenges and mock interviews.";
+  document.getElementById("road").innerHTML = COURSES.map((m, i) =>
+    `<tr><td>${i + 1}</td><td><a href="learn.html#${m.id}">${esc(m.title)}</a></td><td>${m.level}</td><td>${m.weeks}</td></tr>`).join("");
+  document.getElementById("total").textContent =
+    `About ${COURSES.reduce((s, m) => s + m.weeks, 0)} weeks at 2 hours a day.`;
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interview Sheet | AI Automation Academy</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main>
+  <div class="hero small">
+    <h1>Interview question sheet</h1>
+    <p>Answer out loud first, then open the answer. Tick a question when you can explain it without looking. For coding rounds use the <a href="challenges.html">problem sheet</a>.</p>
+  </div>
+  <div class="grid" id="stats"></div>
+  <div class="row chips" id="cats" role="group" aria-label="Category"></div>
+  <div class="row">
+    <label>Difficulty<select id="level"><option value="">All</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label>
+    <label>Topic<select id="topic"></select></label>
+    <label>Search<input id="search" type="search" placeholder="e.g. wait"></label>
+    <button id="csv">Download sheet (CSV)</button>
+  </div>
+  <p id="shown"></p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Revised</th><th>Question and answer</th><th>Category</th><th>Difficulty</th></tr></thead>
+    <tbody id="sheet"></tbody>
+  </table></div>
+</main>
+<script src="assets/interview.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const revised = Store.get("revised", {});
+  const categories = [...new Set(QUESTIONS.map(q => q.category))];
+  let category = "";
+
+  function topics() {
+    const list = [...new Set(QUESTIONS.filter(q => !category || q.category === category).map(q => q.topic))];
+    $("topic").innerHTML = `<option value="">All</option>` + list.map(t => `<option>${t}</option>`).join("");
+  }
+  function stats() {
+    $("stats").innerHTML = categories.map(c => {
+      const all = QUESTIONS.filter(q => q.category === c), n = all.filter(q => revised[q.id]).length;
+      return `<div class="card">${c}<div class="stat">${n}/${all.length}</div><progress value="${n}" max="${all.length}" aria-label="${c} revised"></progress></div>`;
+    }).join("");
+  }
+  function draw() {
+    $("cats").innerHTML = ["", ...categories].map(c => `<button data-c="${c}" aria-pressed="${c === category}">${c || "All"}</button>`).join("");
+    const level = $("level").value, topic = $("topic").value, text = $("search").value.trim().toLowerCase();
+    const list = QUESTIONS.filter(q => (!category || q.category === category) && (!level || q.level === level) &&
+      (!topic || q.topic === topic) && (!text || (q.q + " " + q.a).toLowerCase().includes(text)));
+    $("shown").textContent = `${list.length} question(s)`;
+    $("sheet").innerHTML = list.map(q => `<tr>
+      <td><input type="checkbox" data-id="${q.id}" ${revised[q.id] ? "checked" : ""} aria-label="Revised: ${esc(q.q)}"></td>
+      <td><details class="plain"><summary>${esc(q.q)}</summary><p>${esc(q.a)}</p></details></td>
+      <td>${q.category}<br><span class="tag">${q.topic}</span></td>
+      <td><span class="pill ${q.level}">${q.level}</span></td></tr>`).join("");
+  }
+  $("cats").onclick = e => {
+    if (e.target.dataset.c === undefined) return;
+    category = e.target.dataset.c; topics(); draw();
+  };
+  $("level").onchange = $("topic").onchange = $("search").oninput = draw;
+  $("sheet").onchange = e => {
+    const id = e.target.dataset.id;
+    if (!id) return;
+    if (e.target.checked) { revised[id] = localDate(); Store.log("interview:" + id); }
+    else delete revised[id];
+    Store.set("revised", revised);
+    stats();
+  };
+  $("csv").onclick = () => download("interview-sheet.csv", csv([["Category", "Topic", "Difficulty", "Question", "Answer", "Revised on"],
+    ...QUESTIONS.map(q => [q.category, q.topic, q.level, q.q, q.a, revised[q.id] || ""])]), "text/csv");
+  topics(); stats(); draw();
+</script>
+</body>
+</html>

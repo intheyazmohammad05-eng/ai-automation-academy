@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning Path | AI Automation Academy</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main>
+  <div class="hero small">
+    <h1>Learning path</h1>
+    <p>Watch, read, practise, then pass the challenge to finish each course.</p>
+  </div>
+  <div class="card">
+    <strong>Choose your language</strong>
+    <div class="row chips" id="langs" role="group" aria-label="Language"></div>
+    <p class="note" id="langnote"></p>
+  </div>
+  <div class="layout">
+    <aside id="side" aria-label="Courses"></aside>
+    <div id="content"></div>
+  </div>
+</main>
+<script src="assets/curriculum.js"></script>
+<script src="assets/extras.js"></script>
+<script src="assets/paths.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/runner.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const LANGS = {
+    js: ["JavaScript / TypeScript ⭐ Recommended", "Most in demand for modern web automation, and works with both Playwright and Cypress."],
+    java: ["Java", "Common in Selenium and enterprise projects. Programming, Playwright, Selenium, API and CI/CD courses switch to Java."],
+    cpp: ["C++", "Useful for coding interviews and embedded teams. Web testing tools do not offer C++, so the basics and code challenges use C++ and tool courses stay in JavaScript."],
+    cypress: ["Cypress", "A JavaScript testing tool, not a language. You learn JavaScript basics, then UI, API and CI/CD with Cypress."]
+  };
+  let lang = Store.get("learnLang", "js");
+  if (!LANGS[lang]) lang = "js";
+  let course = coursePath(lang);
+
+  const video = ([id, title, channel]) => `<figure class="video">
+    <button data-video="${id}" aria-label="Play ${esc(title)}"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${id}/mqdefault.jpg"><span>▶</span></button>
+    <figcaption><a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">${esc(title)}</a><br><small>${esc(channel)}</small></figcaption></figure>`;
+
+  function challenge(m) {
+    const c = course.challenges[m.id];
+    const inLang = course.codeLang;
+    const body = c.type === "code"
+      ? `<p>${esc(c.task)}</p><p class="note">Write it in ${Runner.LANGS[inLang]}.${inLang === "js" ? "" : " Your code is sent to godbolt.org to compile and run."}</p><textarea class="code" spellcheck="false" aria-label="Challenge code">${esc(Runner.starter(c, inLang))}</textarea>
+         <div class="row"><button class="primary run">▶ Run tests</button><button class="sol">Show solution</button></div>`
+      : `<p>Answer all three correctly to pass.</p>` + c.questions.map(([q, options], i) =>
+          `<fieldset><legend>${esc(q)}</legend>${options.map((o, j) => `<label class="check"><input type="radio" name="${m.id}-${i}" value="${j}"> ${esc(o)}</label>`).join("")}</fieldset>`).join("") +
+        `<div class="row"><button class="primary answers">Check answers</button></div>`;
+    return `<div class="challenge" data-module="${m.id}"><h3>🏆 Course challenge <span class="good passed"></span></h3>${body}<div class="output" role="status"></div></div>`;
+  }
+
+  function build() {
+  $("content").innerHTML = course.modules.map((m, i) => `
+    <section id="${m.id}" class="course card">
+      <h2><span class="icon">${ICONS[m.id]}</span> ${i + 1}. ${esc(m.title)}</h2>
+      <p><span class="tag">${m.level}</span> <span class="tag">${m.weeks} week(s)</span> <span class="tag count"></span></p>
+      <p>${esc(m.goal)}</p>
+      <h3>🎬 Recommended videos</h3>
+      <div class="videos">${course.videos[m.id].map(video).join("")}</div>
+      <h3>📘 Lessons</h3>
+      ${m.lessons.map(([id, title, points, , task]) => `
+        <details id="${id}">
+          <summary>${esc(title)}</summary>
+          <ul>${points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
+          <div class="example" data-lesson="${id}"></div>
+          <p class="practice"><strong>Practice:</strong> ${esc(task)}</p>
+          <label class="check"><input type="checkbox" data-id="${id}"> I have finished this lesson</label>
+        </details>`).join("")}
+      ${m.links.length ? `<p>Free resources: ${m.links.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(" · ")}</p>` : ""}
+      ${challenge(m)}
+    </section>`).join("");
+
+  }
+
+  function examples() {
+    document.querySelectorAll(".example").forEach(box => {
+      const id = box.dataset.lesson;
+      const lesson = course.modules.flatMap(m => m.lessons).find(l => l[0] === id);
+      // The Cypress path shows its own API and CI examples from the lesson itself.
+      const alt = ALT_CODE[id]?.[lang];
+      const text = alt || lesson[3];
+      const label = alt ? PATH_NAMES[lang] : "";
+      box.innerHTML = text ? `${label ? `<span class="tag">${esc(label)}</span>` : ""}<pre><code>${esc(text)}</code></pre>` : "";
+    });
+    $("langs").innerHTML = Object.entries(LANGS).map(([k, [name]]) => `<button data-l="${k}" aria-pressed="${k === lang}">${name}</button>`).join("");
+    $("langnote").textContent = LANGS[lang][1];
+  }
+
+  function progress() {
+    const done = Store.get("done", {}), passed = Store.get("modpass", {});
+    document.querySelectorAll("input[data-id]").forEach(el => el.checked = !!done[el.dataset.id]);
+    $("side").innerHTML = course.modules.map(m => {
+      const n = m.lessons.filter(l => done[l[0]]).length;
+      const complete = n === m.lessons.length && passed[m.id];
+      const section = $(m.id);
+      section.querySelector(".count").textContent = `${n}/${m.lessons.length} lessons`;
+      section.querySelector(".passed").textContent = passed[m.id] ? "✔ Passed" : "";
+      return `<a href="#${m.id}">${complete ? "✅" : ICONS[m.id]} ${esc(m.title)}<progress value="${n + (passed[m.id] ? 1 : 0)}" max="${m.lessons.length + 1}" aria-label="Progress"></progress></a>`;
+    }).join("");
+  }
+
+  function pass(id) {
+    const state = Store.get("modpass", {});
+    state[id] ||= localDate();
+    Store.set("modpass", state);
+    Store.log("challenge:" + id);
+    progress();
+  }
+
+  $("langs").onclick = e => {
+    const l = e.target.dataset.l;
+    if (!l) return;
+    // Keep open lessons open while the courses are rebuilt.
+    const open = [...document.querySelectorAll("details[open]")].map(d => d.id);
+    lang = l;
+    course = coursePath(l);
+    Store.set("learnLang", l);
+    Store.set("codeLang", course.codeLang);
+    build(); examples(); progress();
+    open.forEach(id => { if ($(id)) $(id).open = true; });
+  };
+  $("content").addEventListener("change", e => {
+    const id = e.target.dataset.id;
+    if (!id) return;
+    const state = Store.get("done", {});
+    if (e.target.checked) { state[id] = localDate(); Store.log("lesson:" + id); } else delete state[id];
+    Store.set("done", state);
+    progress();
+  });
+  $("content").addEventListener("click", async e => {
+    const button = e.target.closest("button");
+    if (!button) return;
+    if (button.dataset.video) {
+      const frame = document.createElement("iframe");
+      frame.src = `https://www.youtube-nocookie.com/embed/${button.dataset.video}?autoplay=1`;
+      frame.title = button.getAttribute("aria-label");
+      frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      frame.allowFullscreen = true;
+      button.replaceWith(frame);
+      return;
+    }
+    const box = button.closest(".challenge");
+    if (!box) return;
+    const id = box.dataset.module, c = course.challenges[id], out = box.querySelector(".output");
+    if (button.classList.contains("sol")) out.innerHTML = `<pre><code>${esc(Runner.solution(c, course.codeLang))}</code></pre>`;
+    else if (button.classList.contains("run")) {
+      out.textContent = "Running...";
+      button.disabled = true;
+      const result = await Runner.run(c, course.codeLang, box.querySelector("textarea").value);
+      button.disabled = false;
+      out.innerHTML = Runner.report(result);
+      if (Runner.passed(result)) pass(id);
+    } else if (button.classList.contains("answers")) {
+      const right = c.questions.filter(([, , answer], i) => box.querySelector(`input[name="${id}-${i}"]:checked`)?.value === String(answer)).length;
+      out.innerHTML = right === c.questions.length
+        ? '<span class="good">All correct. Challenge passed! 🎉</span>'
+        : `<span class="bad">${right} of ${c.questions.length} correct. Review the lessons and try again.</span>`;
+      if (right === c.questions.length) pass(id);
+    }
+  });
+
+  function openFromHash() {
+    const el = document.getElementById(location.hash.slice(1));
+    if (!el) return;
+    if (el.tagName === "DETAILS") el.open = true;
+    el.scrollIntoView();
+  }
+  build();
+  examples();
+  progress();
+  addEventListener("hashchange", openFromHash);
+  openFromHash();
+</script>
+</body>
+</html>

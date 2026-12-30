@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISTQB Preparation | AI Automation Academy</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main>
+  <h1>ISTQB Foundation Level preparation (CTFL v4.0)</h1>
+  <p class="lead">Study material here is free. The official exam is run by ISTQB member boards and exam providers, and it has a fee.</p>
+  <p>Exam format: 40 multiple choice questions, 60 minutes, 26 correct (65%) to pass. Extra time is usually given to non-native speakers. Confirm current rules and download the syllabus and official sample exams from <a href="https://www.istqb.org/" target="_blank" rel="noopener">istqb.org</a>.</p>
+
+  <h2>Syllabus map</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Chapter</th><th>Questions</th><th>Know this</th></tr></thead>
+    <tbody>
+      <tr><td>1. Fundamentals of testing</td><td>8</td><td>Objectives, testing vs debugging, seven principles, test activities, testware, traceability</td></tr>
+      <tr><td>2. Testing throughout the SDLC</td><td>6</td><td>Test levels, test types, confirmation and regression testing, shift-left, DevOps, maintenance testing</td></tr>
+      <tr><td>3. Static testing</td><td>4</td><td>Static vs dynamic, review process, roles, review types</td></tr>
+      <tr><td>4. Test analysis and design</td><td>11</td><td>Equivalence partitioning, boundary values, decision tables, state transition, coverage, experience-based and collaboration-based approaches</td></tr>
+      <tr><td>5. Managing the test activities</td><td>9</td><td>Planning, entry and exit criteria, estimation, prioritisation, risk, monitoring, configuration and defect management</td></tr>
+      <tr><td>6. Test tools</td><td>2</td><td>Tool support, benefits and risks of automation</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Seven testing principles</h2>
+  <div class="card"><ol>
+    <li>Testing shows the presence, not the absence of defects</li>
+    <li>Exhaustive testing is impossible</li>
+    <li>Early testing saves time and money</li>
+    <li>Defects cluster together</li>
+    <li>Tests wear out</li>
+    <li>Testing is context dependent</li>
+    <li>Absence-of-defects fallacy</li>
+  </ol></div>
+
+  <h2>Four week study plan</h2>
+  <ul><li>Week 1: chapters 1 and 2</li><li>Week 2: chapters 3 and 4, with many design exercises</li><li>Week 3: chapters 5 and 6</li><li>Week 4: official sample exams under timed conditions, then revise weak chapters</li></ul>
+
+  <h2>Practice quiz</h2>
+  <p>These questions are written for this site and are not official exam questions.</p>
+  <form id="quiz"></form>
+  <p class="stat" id="result" role="status"></p>
+</main>
+<script src="assets/app.js"></script>
+<script>
+  // [question, options, index of correct option, explanation]
+  const QUIZ = [
+    ["A suite has passed unchanged for months and finds no new defects. Which principle applies?", ["Defects cluster together", "Tests wear out", "Early testing saves time", "Exhaustive testing is impossible"], 1, "Repeated identical tests lose their power to find new defects."],
+    ["A field accepts whole numbers 1 to 100. Which set is the 2-value boundary value analysis?", ["1, 50, 100", "0, 1, 100, 101", "-1, 0, 101, 102", "1, 100"], 1, "Each boundary and its closest neighbour in the next partition."],
+    ["Which of these is static testing?", ["Running a load test", "Reviewing a requirements document", "Exploratory testing", "Regression testing"], 1, "Static testing examines work products without executing the software."],
+    ["After a defect fix you rerun the test that failed. What is this?", ["Regression testing", "Confirmation testing", "Smoke testing", "Acceptance testing"], 1, "Confirmation testing checks that the defect is fixed. Regression testing checks nothing else broke."],
+    ["How is risk level commonly determined?", ["Cost and team size", "Likelihood and impact", "Priority and severity of past bugs only", "Number of test cases"], 1, "Risk level combines how likely it is and how bad it would be."],
+    ["Which is a benefit of test automation rather than a risk?", ["Unrealistic expectations", "Less repetitive manual work", "Vendor stops supporting the tool", "Underestimated maintenance effort"], 1, "The others are risks."],
+    ["Who is mainly responsible for leading a review meeting and keeping it effective?", ["Author", "Scribe", "Moderator", "Manager"], 2, "The moderator, also called facilitator, runs the meeting."],
+    ["Which level of testing focuses on interactions between components?", ["Component testing", "Component integration testing", "Acceptance testing", "Static analysis"], 1, "Integration testing targets interfaces and interactions."],
+    ["Which describes an exit criterion?", ["Test environment is available", "Testers have access to the build", "Planned tests have been executed", "Requirements are testable"], 2, "Exit criteria define when testing can be considered complete."],
+    ["What is the main difference between testing and debugging?", ["There is none", "Testing triggers failures or finds defects; debugging finds the cause and fixes it", "Debugging is done only by testers", "Testing fixes defects"], 1, "They are separate activities."]
+  ];
+  const form = document.getElementById("quiz");
+  form.innerHTML = QUIZ.map(([q, opts], i) => `
+    <fieldset class="card"><legend>Question ${i + 1}</legend><p>${esc(q)}</p>
+      ${opts.map((o, j) => `<label class="check"><input type="radio" name="q${i}" value="${j}"> ${esc(o)}</label>`).join("")}
+      <p class="why" hidden></p></fieldset>`).join("") +
+    `<div class="row"><button class="primary">Check answers</button><button type="reset">Try again</button></div>`;
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    let score = 0;
+    form.querySelectorAll("fieldset").forEach((box, i) => {
+      const [, opts, correct, why] = QUIZ[i];
+      const picked = box.querySelector("input:checked");
+      const ok = picked && Number(picked.value) === correct;
+      if (ok) score++;
+      const p = box.querySelector(".why");
+      p.hidden = false;
+      p.className = "why " + (ok ? "good" : "bad");
+      p.textContent = (ok ? "Correct. " : `Answer: ${opts[correct]}. `) + why;
+    });
+    document.getElementById("result").textContent = `Score ${score} / ${QUIZ.length} (${score >= Math.ceil(QUIZ.length * 0.65) ? "pass level" : "revise and retry"})`;
+  });
+  form.addEventListener("submit", () => {
+    const n = form.querySelectorAll(".why.good").length;
+    Store.set("quizBest", Math.max(n, Store.get("quizBest", 0)));
+    if (form.querySelector("input:checked")) Store.log("quiz:istqb");
+  });
+  form.addEventListener("reset", () => {
+    form.querySelectorAll(".why").forEach(p => p.hidden = true);
+    document.getElementById("result").textContent = "";
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Career Skills | AI Automation Academy</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main>
+  <h1>Career and workplace skills</h1>
+  <p class="lead">Technical skill gets you shortlisted. Clear communication and ownership get you hired and trusted.</p>
+  <p><a href="#standup">Daily standup</a> · <a href="#client">Clients</a> · <a href="#comm">Communication</a> · <a href="#own">Ownership</a> · <a href="#meet">Meetings</a> · <a href="#conf">Confidence</a> · <a href="#place">Placement</a></p>
+
+  <h2 id="standup">Daily standup</h2>
+  <p>Under one minute: what I finished, what I will do today, what is blocking me.</p>
+  <pre><code>Yesterday: Automated 4 checkout tests; 3 are merged, 1 is in review.
+Today: Fix the flaky coupon test and start refund API tests.
+Blocker: QA environment returns 503. I raised it with DevOps at 9:30
+and need an update by noon.</code></pre>
+  <div class="card">
+    <h3>Write your standup</h3>
+    <form id="form">
+      <label>Yesterday<textarea id="y" rows="2" required></textarea></label>
+      <label>Today<textarea id="t" rows="2" required></textarea></label>
+      <label>Blockers<textarea id="b" rows="2" placeholder="None"></textarea></label>
+      <div class="row"><button class="primary">Save to my log</button></div>
+    </form>
+    <div id="log"></div>
+  </div>
+
+  <h2 id="client">Communicating with clients</h2>
+  <ul>
+    <li>Lead with the answer or status, then the detail</li>
+    <li>Use business words: "customers cannot pay", not "POST returns 500"</li>
+    <li>Confirm understanding: "So the priority is checkout before reports, correct?"</li>
+    <li>Never promise on the spot; say when you will confirm</li>
+    <li>Report bad news early, with impact and options</li>
+    <li>Follow every call with a short written summary</li>
+  </ul>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Situation</th><th>Weak</th><th>Better</th></tr></thead>
+    <tbody>
+      <tr><td>Delay</td><td>"It is not done yet."</td><td>"Login tests are done. Checkout needs two more days because test data was missing. I will send it Thursday."</td></tr>
+      <tr><td>Unknown answer</td><td>"I don't know."</td><td>"I want to give you an accurate answer. I will check and reply by 4 pm."</td></tr>
+      <tr><td>New request</td><td>"Sure, no problem."</td><td>"We can add it. It moves the report to next week. Which should go first?"</td></tr>
+      <tr><td>Serious bug</td><td>"Developers broke it."</td><td>"Payments fail for saved cards. I recommend holding the release; a fix is being estimated."</td></tr>
+    </tbody>
+  </table></div>
+  <pre><code>Subject: Test status, Sprint 12: release at risk (payments)
+
+Hi Priya,
+Status: 92% of tests passed. 1 critical defect open.
+Impact: customers with saved cards cannot pay.
+Next step: fix expected Wednesday; we retest the same day.
+Decision needed: move the release from Tuesday to Thursday?
+
+Regards,
+Ravi</code></pre>
+
+  <h2 id="comm">Communication skills</h2>
+  <ul>
+    <li>Use short sentences with one idea each</li>
+    <li>Structure answers: point, reason, example, point</li>
+    <li>Listen fully, then repeat the key point before replying</li>
+    <li>Daily 15 minutes: read a tech article aloud, then summarise it in your own words</li>
+    <li>Weekly: record a 2 minute explanation of one testing concept and review it</li>
+  </ul>
+
+  <h2 id="own">Taking ownership</h2>
+  <ul>
+    <li>Restate the task and the definition of done before starting</li>
+    <li>Give an estimate, and update it as soon as it changes</li>
+    <li>If stuck for 30 to 60 minutes, ask for help and say what you tried</li>
+    <li>Check your own work before asking for review</li>
+    <li>Follow through until it is merged, verified and communicated</li>
+    <li>Admit mistakes quickly and add a step that prevents a repeat</li>
+  </ul>
+
+  <h2 id="meet">Meeting etiquette</h2>
+  <ul>
+    <li>Join a minute early and read the agenda</li>
+    <li>Mute when not speaking; test audio and screen share first</li>
+    <li>Do not interrupt; use raise hand or chat</li>
+    <li>Close other windows and notifications before sharing your screen</li>
+    <li>Leave with an owner and date for every action</li>
+    <li>Decline politely or ask for notes if you are not needed</li>
+  </ul>
+
+  <h2 id="conf">Speaking confidently</h2>
+  <ul>
+    <li>Prepare your first two sentences in advance</li>
+    <li>Speak a little slower and pause instead of saying "um"</li>
+    <li>Say "I recommend" rather than "I just think maybe"</li>
+    <li>It is fine to say "Let me think for a moment"</li>
+    <li>Speak once early in every meeting, even a short question</li>
+  </ul>
+  <div class="card"><h3>60 second speaking drill</h3>
+    <p id="topic">Press start to get a topic.</p>
+    <p class="stat" id="clock">60</p>
+    <button class="primary" id="go">Start</button>
+  </div>
+
+  <h2 id="place">Interview and placement</h2>
+  <ol>
+    <li><strong>Resume:</strong> role, skills, projects with links, measurable results ("cut regression from 2 days to 40 minutes"). Only claim what you can explain.</li>
+    <li><strong>Profiles:</strong> GitHub with a clean README, LinkedIn with a clear headline.</li>
+    <li><strong>Introduction:</strong> who you are, what you do, one achievement, why this role. Under 90 seconds.</li>
+    <li><strong>Rounds:</strong> aptitude, <a href="challenges.html">coding</a>, testing concepts, framework design, manager, HR.</li>
+    <li><strong>STAR stories:</strong> prepare a hard bug, a deadline, a disagreement and a mistake.</li>
+    <li><strong>Ask them:</strong> "How are releases tested today?" and "What would success look like in 90 days?"</li>
+    <li><strong>Applications:</strong> track company, date, stage and feedback; follow up after a week.</li>
+    <li><strong>Safety:</strong> a genuine employer does not ask you to pay for a job offer.</li>
+  </ol>
+</main>
+<script src="assets/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  function showLog() {
+    const items = Store.get("standups", []);
+    $("log").innerHTML = items.map(s => `<p><strong>${esc(s.date)}</strong><br>Yesterday: ${esc(s.y)}<br>Today: ${esc(s.t)}<br>Blockers: ${esc(s.b)}</p>`).join("");
+  }
+  $("form").addEventListener("submit", e => {
+    e.preventDefault();
+    const items = Store.get("standups", []);
+    items.unshift({ date: localDate(), y: $("y").value, t: $("t").value, b: $("b").value || "None" });
+    Store.set("standups", items.slice(0, 30));
+    Store.log("standup:log");
+    e.target.reset();
+    showLog();
+  });
+  showLog();
+
+  const TOPICS = ["Introduce yourself", "Explain a bug you found", "Why automation testing?", "Explain an API to a non-technical person", "Tell a client the release is delayed", "Describe your test framework"];
+  let timer;
+  $("go").onclick = () => {
+    clearInterval(timer);
+    $("topic").textContent = TOPICS[Math.floor(Math.random() * TOPICS.length)];
+    const end = Date.now() + 60000;
+    $("clock").textContent = 60;
+    timer = setInterval(() => {
+      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      $("clock").textContent = left || "Time!";
+      if (!left) clearInterval(timer);
+    }, 250);
+  };
+</script>
+</body>
+</html>

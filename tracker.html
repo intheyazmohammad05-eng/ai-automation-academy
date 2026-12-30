@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Progress Tracker | AI Automation Academy</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main>
+  <div class="hero small">
+    <h1>Progress tracker</h1>
+    <p>Your daily activity, each skill on its own, and where you should be to reach your goal.</p>
+  </div>
+
+  <h2>Activity calendar</h2>
+  <div class="card">
+    <div class="row between">
+      <p id="summary"></p>
+      <label>Colour<select id="colour"><option value="green">Green</option><option value="blue">Blue</option></select></label>
+    </div>
+    <div class="heat-scroll" id="scroll"><div id="months" class="months"></div><div id="heat" class="heat"></div></div>
+    <p class="legend">Less <i data-l="0"></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i> More</p>
+    <p id="day" role="status">Select a square to see that day. A square gets a stronger colour the more lessons, problems, questions, quizzes and standups you work on.</p>
+  </div>
+
+  <h2>Goal</h2>
+  <div class="row">
+    <label>Start date<input type="date" id="start"></label>
+    <label>Goal date<input type="date" id="goal"></label>
+  </div>
+  <p id="warn" class="bad" role="alert"></p>
+  <div class="grid">
+    <div class="card">Where you are<div class="stat" id="actual"></div></div>
+    <div class="card">Where you should be today<div class="stat" id="expected"></div></div>
+    <div class="card">Status<div class="stat" id="status"></div><div id="hint"></div></div>
+  </div>
+
+  <h2>Progress by skill</h2>
+  <div class="grid" id="skills"></div>
+
+  <h2>Course sheet</h2>
+  <p id="path"></p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Course</th><th>Lessons</th><th>Challenge</th><th>Progress</th><th>Plan finish</th><th>Status</th><th>My notes</th></tr></thead>
+    <tbody id="sheet"></tbody>
+  </table></div>
+  <div class="row">
+    <button id="csv" class="primary">Download sheet (CSV for Excel)</button>
+    <button id="backup">Back up my data</button>
+    <label>Restore from backup<input type="file" id="restore" accept=".json"></label>
+  </div>
+  <p>Progress is stored in this browser only. Back it up before clearing browser data or changing computers.</p>
+</main>
+<script src="assets/curriculum.js"></script>
+<script src="assets/challenges.js"></script>
+<script src="assets/interview.js"></script>
+<script src="assets/extras.js"></script>
+<script src="assets/paths.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const DAY = 86400000;
+  const LANG = Store.get("learnLang", "js");
+  const COURSES = coursePath(LANG).modules;
+  const totalWeeks = COURSES.reduce((s, m) => s + m.weeks, 0);
+  const totalLessons = COURSES.reduce((s, m) => s + m.lessons.length, 0);
+
+  /* ---------- Activity calendar ---------- */
+  function activity() {
+    const days = {};
+    const add = (date, what) => (days[date] ||= new Set()).add(what);
+    for (const [date, items] of Object.entries(Store.get("activity", {}))) Object.keys(items).forEach(k => add(date, k));
+    // Progress saved before the calendar existed still carries its date.
+    for (const [id, date] of Object.entries(Store.get("done", {}))) add(date, "lesson:" + id);
+    for (const [id, date] of Object.entries(Store.get("solved", {}))) add(date, "code:" + id);
+    for (const s of Store.get("standups", [])) add(s.date, "standup:log");
+    return days;
+  }
+
+  function drawCalendar() {
+    const days = activity();
+    const today = new Date(); today.setHours(12, 0, 0, 0);
+    const first = new Date(today); first.setDate(first.getDate() - 52 * 7 - today.getDay());
+    let cells = "", months = "", lastMonth = -1, column = 0;
+    for (const d = new Date(first); d <= today; d.setDate(d.getDate() + 1)) {
+      if (d.getDay() === 0) {
+        column++;
+        if (d.getMonth() !== lastMonth) {
+          if (d.getDate() <= 7) months += `<span style="grid-column:${column}">${d.toLocaleString("en", { month: "short" })}</span>`;
+          lastMonth = d.getMonth();
+        }
+      }
+      const key = localDate(d), n = days[key]?.size || 0;
+      const level = n === 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 6 ? 3 : 4;
+      cells += `<button data-l="${level}" data-d="${key}" title="${key}: ${n} activit${n === 1 ? "y" : "ies"}" aria-label="${key}: ${n}"></button>`;
+    }
+    $("heat").innerHTML = cells;
+    $("months").innerHTML = months;
+    $("scroll").scrollLeft = $("scroll").scrollWidth;
+
+    const active = Object.keys(days).sort();
+    let streak = 0, best = 0, run = 0, previous = 0;
+    for (const date of active) {
+      const t = Date.parse(date);
+      run = t - previous === DAY ? run + 1 : 1;
+      previous = t;
+      best = Math.max(best, run);
+    }
+    // The current streak stays alive until a whole day is missed.
+    const cursor = new Date(today);
+    if (!days[localDate(cursor)]) cursor.setDate(cursor.getDate() - 1);
+    while (days[localDate(cursor)]) { streak++; cursor.setDate(cursor.getDate() - 1); }
+    const total = active.reduce((s, d) => s + days[d].size, 0);
+    $("summary").innerHTML = `<strong>${total}</strong> activities · <strong>${active.length}</strong> active days · 🔥 current streak <strong>${streak}</strong> · best <strong>${best}</strong>`;
+
+    $("heat").onclick = e => {
+      const date = e.target.dataset.d;
+      if (!date) return;
+      const kinds = {};
+      for (const item of days[date] || []) { const k = item.split(":")[0]; kinds[k] = (kinds[k] || 0) + 1; }
+      $("day").textContent = `${date}: ` + (Object.entries(kinds).map(([k, n]) => `${n} ${k}`).join(", ") || "no activity");
+    };
+  }
+
+  $("colour").value = Store.get("heatColour", "green");
+  $("colour").onchange = () => { Store.set("heatColour", $("colour").value); document.body.dataset.heat = $("colour").value; };
+  document.body.dataset.heat = $("colour").value;
+
+  /* ---------- Skills ---------- */
+  function drawSkills() {
+    const solved = Store.get("solved", {}), revised = Store.get("revised", {}), done = Store.get("done", {});
+    const card = (name, n, max, link) => `<a class="card" href="${link}">${esc(name)}<div class="stat">${max ? Math.round(n / max * 100) : 0}%</div><progress value="${n}" max="${max}" aria-label="${esc(name)}"></progress><small>${n} of ${max}</small></a>`;
+    const coding = [...CHALLENGES, ...SCRIPT_TASKS];
+    let html = card("Lessons", COURSES.flatMap(m => m.lessons).filter(l => done[l[0]]).length, totalLessons, "learn.html");
+    for (const level of ["Easy", "Medium", "Hard"]) {
+      const list = coding.filter(c => c.level === level);
+      html += card(`${level} coding`, list.filter(c => solved[c.id]).length, list.length, "challenges.html");
+    }
+    for (const cat of new Set(QUESTIONS.map(q => q.category))) {
+      const list = QUESTIONS.filter(q => q.category === cat);
+      html += card(`Interview: ${cat}`, list.filter(q => revised[q.id]).length, list.length, "interview.html");
+    }
+    html += card("ISTQB quiz best score", Store.get("quizBest", 0), 10, "istqb.html");
+    $("skills").innerHTML = html;
+  }
+
+  /* ---------- Goal and course sheet ---------- */
+  const plan = Store.get("plan", null) || { start: localDate(), goal: localDate(new Date(Date.now() + totalWeeks * 7 * DAY)) };
+  Store.set("plan", plan);
+  $("start").value = plan.start;
+  $("goal").value = plan.goal;
+
+  let rows = [];
+  function render() {
+    const done = Store.get("done", {}), notes = Store.get("notes", {}), passed = Store.get("modpass", {});
+    const start = Date.parse(plan.start), goal = Date.parse(plan.goal), today = Date.parse(localDate());
+    const valid = goal > start;
+    $("warn").textContent = valid ? "" : "The goal date must be after the start date.";
+    const elapsed = valid ? Math.min(1, Math.max(0, (today - start) / (goal - start))) : 0;
+
+    let weeksBefore = 0, expected = 0;
+    rows = COURSES.map(m => {
+      const n = m.lessons.filter(l => done[l[0]]).length;
+      const from = weeksBefore / totalWeeks;
+      weeksBefore += m.weeks;
+      const to = weeksBefore / totalWeeks;
+      const share = Math.min(1, Math.max(0, (elapsed - from) / (to - from)));
+      const due = Math.floor(share * m.lessons.length + 1e-9);
+      expected += due;
+      const complete = n === m.lessons.length && passed[m.id];
+      const status = complete ? "Completed" : n < due ? "Behind" : n > 0 || passed[m.id] ? "In progress" : "Not started";
+      const finish = valid ? new Date(start + (goal - start) * to).toISOString().slice(0, 10) : "-";
+      return { id: m.id, title: m.title, n, total: m.lessons.length, passed: !!passed[m.id], finish, status, note: notes[m.id] || "" };
+    });
+
+    const count = rows.reduce((s, r) => s + r.n, 0);
+    $("actual").textContent = `${Math.round(count / totalLessons * 100)}% (${count}/${totalLessons})`;
+    $("expected").textContent = `${Math.round(expected / totalLessons * 100)}% (${expected}/${totalLessons})`;
+    const diff = count - expected;
+    $("status").textContent = !valid ? "-" : diff < 0 ? "Behind" : diff > 0 ? "Ahead" : "On track";
+    $("status").className = "stat " + (diff < 0 ? "bad" : "good");
+    const daysLeft = Math.ceil((goal - today) / DAY);
+    $("hint").textContent = !valid ? "" : count === totalLessons ? "All lessons done." :
+      daysLeft > 0 ? `${daysLeft} days left. Finish about ${((totalLessons - count) / (daysLeft / 7)).toFixed(1)} lessons a week.` :
+      "The goal date has passed. Set a new one.";
+
+    $("sheet").innerHTML = rows.map(r => `<tr>
+      <td><a href="learn.html#${r.id}">${esc(r.title)}</a></td>
+      <td>${r.n} / ${r.total}</td>
+      <td>${r.passed ? '<span class="good">✔ Passed</span>' : "To do"}</td>
+      <td><progress value="${r.n + r.passed}" max="${r.total + 1}" aria-label="${esc(r.title)} progress"></progress></td>
+      <td>${r.finish}</td>
+      <td class="${r.status === "Behind" ? "bad" : r.status === "Completed" ? "good" : ""}">${r.status}</td>
+      <td><input data-note="${r.id}" value="${esc(r.note)}" aria-label="Notes for ${esc(r.title)}"></td></tr>`).join("");
+  }
+
+  for (const key of ["start", "goal"]) {
+    $(key).addEventListener("change", e => {
+      if (!e.target.value) return;
+      plan[key] = e.target.value;
+      Store.set("plan", plan);
+      render();
+    });
+  }
+  $("sheet").addEventListener("input", e => {
+    const id = e.target.dataset.note;
+    if (!id) return;
+    const notes = Store.get("notes", {});
+    notes[id] = e.target.value;
+    Store.set("notes", notes);
+    rows.find(r => r.id === id).note = e.target.value;
+  });
+
+  $("csv").onclick = () => download("learning-tracker.csv", csv([["Course", "Lessons done", "Lessons total", "Challenge", "Plan finish", "Status", "Notes"],
+    ...rows.map(r => [r.title, r.n, r.total, r.passed ? "Passed" : "To do", r.finish, r.status, r.note])]), "text/csv");
+
+  const OBJECTS = ["done", "notes", "plan", "solved", "activity", "revised", "modpass"];
+  const TEXTS = ["learnLang"];
+  $("backup").onclick = () => download("academy-backup.json",
+    JSON.stringify(Object.fromEntries([...OBJECTS, ...TEXTS, "standups", "quizBest"].map(k => [k, Store.get(k, null)])), null, 2), "application/json");
+  $("restore").onchange = async e => {
+    try {
+      const data = JSON.parse(await e.target.files[0].text());
+      const isObj = v => v && typeof v === "object" && !Array.isArray(v);
+      if (!isObj(data) || !isObj(data.done)) throw new Error("not a backup");
+      for (const k of OBJECTS) if (isObj(data[k])) Store.set(k, data[k]);
+      for (const k of TEXTS) if (typeof data[k] === "string") Store.set(k, data[k]);
+      if (Array.isArray(data.standups)) Store.set("standups", data.standups);
+      if (Number.isFinite(data.quizBest)) Store.set("quizBest", data.quizBest);
+      location.reload();
+    } catch { alert("That file is not a valid backup."); }
+  };
+
+  $("path").innerHTML = `Showing the <strong>${esc(PATH_NAMES[LANG] || "JavaScript")}</strong> path. <a href="learn.html">Change language</a>`;
+  drawCalendar();
+  drawSkills();
+  render();
+</script>
+</body>
+</html>

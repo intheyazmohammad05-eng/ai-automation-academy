@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coding Challenges | AI Automation Academy</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main>
+  <div class="hero small">
+    <h1>Coding challenges</h1>
+    <p>Interview problems in JavaScript, TypeScript, Java and C++, plus Cypress, Playwright and Selenium scripting tasks.</p>
+  </div>
+  <div class="grid" id="stats"></div>
+
+  <h2>Problem sheet</h2>
+  <div class="row">
+    <label>Difficulty<select id="level"><option value="">All</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label>
+    <label>Topic<select id="topic"><option value="">All</option></select></label>
+    <label>Language<select id="lang"></select></label>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Status</th><th>Problem</th><th>Difficulty</th><th>Topic</th><th>Time</th><th>Space</th></tr></thead>
+    <tbody id="sheet"></tbody>
+  </table></div>
+
+  <div id="solver" class="card solver" hidden>
+    <h2 id="title"></h2>
+    <p id="prompt"></p>
+    <pre id="example"></pre>
+    <p class="note" id="where"></p>
+    <textarea class="code" id="code" spellcheck="false" aria-label="Your solution"></textarea>
+    <div class="row">
+      <button class="primary" id="run">▶ Run tests</button>
+      <button id="hint">Hint</button><button id="sol">Show solution</button><button id="reset">Reset code</button>
+    </div>
+    <div class="output" id="out" role="status"></div>
+  </div>
+
+  <h2>Automation scripting tasks</h2>
+  <p>These browser tools cannot run inside a web page. The check looks for the key commands; run your script on your own machine to prove it works.</p>
+  <div id="scripts"></div>
+</main>
+<script src="assets/challenges.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/runner.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const solved = Store.get("solved", {});
+  let current = null;
+
+  $("lang").innerHTML = Object.entries(Runner.LANGS).map(([k, v]) => `<option value="${k}">${v}${k === "js" ? " (recommended)" : ""}</option>`).join("");
+  $("lang").value = Store.get("codeLang", "js");
+  $("topic").innerHTML += [...new Set(CHALLENGES.map(c => c.topic))].sort().map(t => `<option>${t}</option>`).join("");
+
+  function draw() {
+    $("stats").innerHTML = ["Easy", "Medium", "Hard"].map(level => {
+      const all = [...CHALLENGES, ...SCRIPT_TASKS].filter(c => c.level === level);
+      const n = all.filter(c => solved[c.id]).length;
+      return `<div class="card"><span class="pill ${level}">${level}</span><div class="stat">${n}/${all.length}</div><progress value="${n}" max="${all.length}" aria-label="${level} solved"></progress></div>`;
+    }).join("");
+    const level = $("level").value, topic = $("topic").value;
+    $("sheet").innerHTML = CHALLENGES.filter(c => (!level || c.level === level) && (!topic || c.topic === topic)).map(c => `<tr>
+      <td>${solved[c.id] ? '<span class="good">✔ Solved</span>' : "To do"}</td>
+      <td><a href="#${c.id}">${esc(c.title)}</a></td>
+      <td><span class="pill ${c.level}">${c.level}</span></td><td>${c.topic}</td><td>${c.time}</td><td>${c.space}</td></tr>`).join("");
+  }
+
+  const draftKey = () => `draft.${current.id}.${$("lang").value}`;
+  function loadCode() {
+    const lang = $("lang").value;
+    $("code").value = Store.get(draftKey(), null) ?? Runner.starter(current, lang);
+    $("where").textContent = lang === "java" || lang === "cpp"
+      ? "Java and C++ code is sent to godbolt.org (Compiler Explorer) to compile and run. Do not include private data."
+      : "This code runs only in your browser.";
+    $("out").textContent = "";
+  }
+  function open(id) {
+    const c = CHALLENGES.find(x => x.id === id);
+    if (!c) return;
+    current = c;
+    $("solver").hidden = false;
+    $("title").textContent = c.title;
+    $("prompt").textContent = c.prompt;
+    const [args, expected] = c.tests[0];
+    $("example").textContent = `Input:  ${c.params.map((p, i) => `${p[0]} = ${JSON.stringify(args[i])}`).join(", ")}\nOutput: ${JSON.stringify(expected)}`;
+    loadCode();
+    $("solver").scrollIntoView();
+  }
+
+  $("code").addEventListener("input", () => Store.set(draftKey(), $("code").value));
+  $("lang").onchange = () => { Store.set("codeLang", $("lang").value); if (current) loadCode(); };
+  $("level").onchange = $("topic").onchange = draw;
+  $("hint").onclick = () => $("out").textContent = current.hint;
+  $("sol").onclick = () => $("out").innerHTML = `<pre><code>${esc(Runner.solution(current, $("lang").value))}</code></pre>`;
+  $("reset").onclick = () => { Store.set(draftKey(), null); loadCode(); };
+  $("run").onclick = async () => {
+    const c = current, lang = $("lang").value;
+    $("run").disabled = true;
+    $("out").textContent = "Running...";
+    const result = await Runner.run(c, lang, $("code").value);
+    $("run").disabled = false;
+    if (!result.error) Store.log("code:" + c.id);
+    if (Runner.passed(result)) { solved[c.id] ||= localDate(); Store.set("solved", solved); draw(); }
+    if (current === c && $("lang").value === lang) $("out").innerHTML = Runner.report(result);
+  };
+
+  $("scripts").innerHTML = SCRIPT_TASKS.map(s => `
+    <details id="${s.id}"><summary>${esc(s.title)} <span class="tag">${s.tool}</span> <span class="pill ${s.level}">${s.level}</span> <span class="good mark">${solved[s.id] ? "✔" : ""}</span></summary>
+      <p>${esc(s.prompt)}</p>
+      <textarea class="code" spellcheck="false" aria-label="Your ${s.tool} script"></textarea>
+      <div class="row"><button class="primary check">Check my script</button><button class="show">Show solution</button></div>
+      <div class="output" role="status"></div></details>`).join("");
+  $("scripts").addEventListener("click", e => {
+    const box = e.target.closest("details");
+    if (!box || e.target.tagName !== "BUTTON") return;
+    const s = SCRIPT_TASKS.find(x => x.id === box.id), out = box.querySelector(".output");
+    if (e.target.classList.contains("show")) { out.innerHTML = `<pre><code>${esc(s.solution)}</code></pre>`; return; }
+    const code = box.querySelector("textarea").value.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
+    out.innerHTML = s.must.map(([label, rx]) => `<span class="${rx.test(code) ? "good" : "bad"}">${rx.test(code) ? "✔" : "✘"}</span> ${label}`).join("\n");
+    if (s.must.every(([, rx]) => rx.test(code))) {
+      solved[s.id] ||= localDate(); Store.set("solved", solved); Store.log("code:" + s.id);
+      box.querySelector(".mark").textContent = "✔"; draw();
+    }
+  });
+
+  addEventListener("hashchange", () => open(location.hash.slice(1)));
+  draw();
+  open(location.hash.slice(1));
+</script>
+</body>
+</html>
